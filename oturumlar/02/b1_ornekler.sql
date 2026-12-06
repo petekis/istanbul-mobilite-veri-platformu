@@ -22,7 +22,7 @@ LIMIT 5;
 -- Örnek 3: count ve sum. Tablonun satır sayısı ve yolculuk toplamı.
 SELECT count(*) AS satir,
        sum(number_of_passage) AS yolculuk
-FROM ham_ocak;
+FROM ham_ocak; 
 
 -- Örnek 4: GROUP BY ve ORDER BY. En çok yolculuk yapılan beş hat.
 SELECT line_name AS hat,
@@ -30,4 +30,4 @@ SELECT line_name AS hat,
 FROM ham_ocak
 GROUP BY line_name
 ORDER BY yolculuk DESC
-LIMIT 5;
+LIMIT 5; 
