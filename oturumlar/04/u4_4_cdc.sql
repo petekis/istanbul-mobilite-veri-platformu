@@ -31,8 +31,9 @@ FROM read_json('veri/cdc/hat_olaylari.json');
 CREATE OR REPLACE VIEW hat_son_olay AS
 -- ① Her hat için son olayı bırakan sorguyu yazın.
 --   hat_olay görünümünden lsn'i en büyük olay: SELECT * FROM ... QUALIFY row_number() OVER (PARTITION BY ... ORDER BY ...) = 1
+SELECT * FROM hat_olay
+QUALIFY row_number() OVER (PARTITION BY hat ORDER BY lsn DESC) = 1;
 
-;
 
 SELECT op, count(*) AS hat
 FROM hat_son_olay
@@ -49,8 +50,11 @@ ON h.hat = o.hat
 --     THEN UPDATE SET guzergah = o.guzergah, ...
 --   - Tabloda olmayan hattın son olayı silme değilse satır eklenir:
 --     THEN INSERT (hat, guzergah, _lsn, acilis_tarihi) VALUES (...)
-
-;
+WHEN MATCHED AND o.op = 'd' THEN DELETE
+WHEN MATCHED AND o.lsn > h._lsn THEN
+    UPDATE SET guzergah = o.guzergah, acilis_tarihi = o.acilis_tarihi, _lsn = o.lsn
+WHEN NOT MATCHED AND o.op <> 'd' THEN
+    INSERT (hat, guzergah, _lsn, acilis_tarihi) VALUES (o.hat, o.guzergah, o.lsn, o.acilis_tarihi);
 
 -- Adım 6: kontrol. fark, tablodaki hat kodlarıyla Şubat'ta yolculuk taşıyan hat kodları arasındaki farktır: yalnızca
 -- birinde bulunan kod sayısı.

@@ -12,10 +12,16 @@ BEGIN;
 
 -- ① Eski Şubat satırlarını silin.
 --   lake.bronze.trafik tablosunda _kaynak_dosya değeri 'trafik_2024_02.csv.gz' olan satırlar: DELETE FROM ... WHERE ...
+DELETE FROM lake.bronze.trafik
+WHERE _kaynak_dosya = 'trafik_2024_02.csv.gz';
 
 -- ② Şubat dosyasını yükleyin.
 --   Kalıp Blok 1 örneklerinin 4. örneğinde: INSERT INTO ... SELECT ... FROM read_csv('veri/trafik_2024_02.csv.gz', ...)
-
+INSERT INTO lake.bronze.trafik
+SELECT * EXCLUDE (filename),
+       parse_filename(filename) AS _kaynak_dosya,
+       now() AS _yukleme_zamani
+FROM read_csv('veri/trafik_2024_02.csv.gz', filename = true);
 COMMIT;
 
 -- Kontrol 1: dosya başına satır ve yükleme sayısı

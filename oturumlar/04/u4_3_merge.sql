@@ -43,7 +43,13 @@ PARTITIONED BY (month(DATE_TIME));
 --   - Kaynakta aynı ölçüm iki çekimle gelir. USING içindeki sorgu her ölçümü tek satıra indirir; en son çekim kazanır.
 --   - Anahtar DATE_TIME ve GEOHASH.
 --   - Eşleşen satır yalnızca daha yeni bir çekimle güncellenir; eşleşmeyen satır eklenir.
-
+MERGE INTO lake.silver.trafik AS h
+USING (SELECT * FROM trafik_api
+       QUALIFY row_number() OVER (PARTITION BY DATE_TIME, GEOHASH
+                                 ORDER BY _cekim_zamani DESC) = 1) AS k
+ON h.DATE_TIME = k.DATE_TIME AND h.GEOHASH = k.GEOHASH
+WHEN MATCHED AND k._cekim_zamani > h._cekim_zamani THEN UPDATE BY NAME
+WHEN NOT MATCHED THEN INSERT BY NAME;
 
 
 -- Adım 4: kontrol. Blok 3 örneklerindeki makro; bu dosya da tanımlar.
