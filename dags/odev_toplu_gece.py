@@ -22,13 +22,21 @@ PORTAL = Path(KOK, "oturumlar/09/toplu")  # portalın kayıtlı dosyaları ve ge
 TOPLU = Asset("lake.silver.toplu_gece")   # silver görevinin güncellediği tablo
 
 # Adım 1: GECE, çalıştırmanın mantıksal tarihi.
-GECE = "2024-02-06"
+GECE = "{{ ds }}"
 
 with DAG(
     dag_id="odev_toplu_gece",
     # Adım 1: zamanlama, ilk ve son gece, kaçırılan geceler, aynı anda çalışan gece sayısı ve ortak ayarlar.
-    schedule=None,
-    default_args={"cwd": KOK},
+    schedule="30 3 * * *",
+    start_date=pendulum.datetime(2024, 2, 6, tz="Europe/Istanbul"),
+    end_date=pendulum.datetime(2024, 2, 12, 23, 59, tz="Europe/Istanbul"),
+    catchup=False,
+    max_active_runs=1,
+    default_args={
+        "cwd": KOK,
+        "retries": 2,
+        "retry_delay": pendulum.duration(seconds=15),
+    },
 ):
 
     @task
@@ -46,20 +54,38 @@ with DAG(
     #   bronze  bash gece/duckdb.sh gece/toplu_bronze.sql <gece>
     #   kalite  bash gece/duckdb.sh gece/toplu_kalite.sql <gece>
     #   silver  dbt-core run --project-dir gece/dbt --select toplu_gece
-
+    bronze = BashOperator(task_id="bronze",
+                          bash_command=f"bash gece/duckdb.sh gece/toplu_bronze.sql {GECE}")
+    kalite = BashOperator(task_id="kalite",
+                          bash_command=f"bash gece/duckdb.sh gece/toplu_kalite.sql {GECE}",
+                          retries=0)
+    silver = BashOperator(task_id="silver",
+                          bash_command="dbt-core run --project-dir gece/dbt --select toplu_gece",
+                          outlets=[TOPLU])
     # Adım 3: her ulaşım türü için bir indirme görevi ve görevlerin sırası.
-
+    indir = dosya_indir.expand(tur=dosyalar())
+    indir >> bronze >> kalite >> silver
 
 # Not: soruların cevapları Cevap: satırının altına, her satır # ile başlayarak yazılır.
 # 1. 10 Şubat gecesinde dosya_indir görevinin karayolu örneği kaç kez çalıştı? İlk deneme neden başarısız oldu ve
 #    Airflow ne yaptı? Görevde yeniden deneme olmasaydı bronze, kalite ve silver hangi durumda kalırdı?
-#    Cevap:
+#    Cevap:Karayolu örneği 2 kez çalıştı. İlk deneme, portal karayolu dosyası için 504 Gateway Timeout
+#    döndürdüğü için başarısız oldu. Airflow görevi Yeniden Denenecek (up_for_retry) durumuna aldı,
+#    retry_delay kadar (15 saniye) bekleyip yeniden çalıştırdı; ikinci denemede dosya indi.
+#    Yeniden deneme olmasaydı görev Başarısız kalırdı; bronze, kalite ve silver hiç çalışmaz,
+#    Yukarı Akış Başarısız (upstream_failed) durumunda kalırdı ve silver eksik veriyle kurulmazdı.
 #
 # 2. Zincir her gece 03.30'da çalışıyor. schedule "30 1 * * *" olsaydı 6 Şubat gecesinin çalıştırmasında {{ ds }}
 #    hangi tarihi verirdi ve dosya_indir hangi dosyayı isterdi? Neden?
-#    Cevap:
+#    Cevap:{{ ds }} 2024-02-05 tarihini verirdi ve dosya_indir 5 Şubat gecesinin dosyasını isterdi.
+#    Nedeni: {{ ds }} tarihi UTC'ye göre verir. İstanbul UTC+3 olduğu için 6 Şubat 01.30,
+#    UTC'de 5 Şubat 22.30 eder; tarih bir gün geri kayar. 03.30 ise UTC'de 00.30'dur,
+#    tarih aynı gün kalır.
 #
 # 3. Aylık hat raporu lake.silver.toplu_gece tablosundan kurulacak ve tablo her güncellendiğinde yeniden kurulmalı.
 #    Raporu kuran DAG'ın schedule satırını yazın. Raporu neden bir saate bağlamadığınızı bir cümleyle açıklayın.
-#    Cevap:
+#    Cevap:schedule=[TOPLU],
+#    (TOPLU = Asset("lake.silver.toplu_gece"); silver görevi outlets=[TOPLU] ile bu varlığı günceller)
+#    Raporu bir saate bağlamadım, çünkü zincir bir gece durursa saatli rapor eksik ya da eski veriyle
+#    kurulurdu; tablonun güncellenmesine bağlı rapor yalnızca silver gerçekten güncellendiğinde kurulur.
 #
