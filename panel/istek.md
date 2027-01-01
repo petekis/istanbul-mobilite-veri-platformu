@@ -2,9 +2,9 @@
 
 ## Bulgum
 
-① Panelde baktığım sayfanın adresi:
-② Orada gördüğüm şey:
-③ Nedeni (tahminse "tahmin" yazdım, doğruladıysam kaynağını yazdım):
+① Panelde baktığım sayfanın adresi: kesfet.html#hat-M1:DTM%20–%20İstanbul%20Fuar%20Merkezi
+② Orada gördüğüm şey: 7-8-9 Şubat tarihlerinde; yarıyıl ve ramazan tatillerine denk gelmemesine ragmen bir yogunluk var. 
+③ Nedeni (tahminse "tahmin" yazdım, doğruladıysam kaynağını yazdım): 7-10 Şubat'ta İstanbul Fuar Merkezi'nde IFCO 2024 hazır giyim fuarı vardı. Kaynak: ifm.com.tr, IFCO 2024 fuar sayfası
 
 Adresin sonu neye baktığımı söyler: #hat-M2 M2 hattı, #hat-M2:Taksim M2'nin Taksim istasyonu, #kopru-1 köprüler listesindeki ilk köprü. Adresteki %C5%9F gibi parçalar kodlanmış Türkçe harflerdir.
 
