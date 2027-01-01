@@ -1,8 +1,8 @@
 {
   "ad": "Petek İş",
-  "unvan": "",
-  "linkedin": "",
+  "unvan": "Bilgisayar Mühendisi",
+  "linkedin": "https://www.linkedin.com/in/petek-iş-988243219",
   "github": "https://github.com/petekis/istanbul-mobilite-veri-platformu",
-  "hata": "",
-  "karar": ""
+  "hata": "Ham veri tablosundaki bir kolonun adı yanlış yazılmıştı; sonraki bütün adımlar o adı aradığı için zincir her yerde hata verdi. Ham veriyi kaynağı değiştirmeden sakladığım için tabloyu doğru adla baştan kurdum ve hiçbir veri kaybolmadı.",
+  "karar": "Raporu bir saate değil temiz tablonun güncellenmesine bağladım: gece zinciri geç biterse ya da durursa rapor eksik veriyle kurulmuyor."
 }
